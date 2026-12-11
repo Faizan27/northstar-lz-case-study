@@ -1,0 +1,39 @@
+# On a pull request that changes org config or SCP policies, plans stacks/org against moto and posts the plan
+# to the job summary. No AWS account needed. Against a real organisation it would use LandingZoneOrgPlan.
+name: org-plan
+
+on:
+  pull_request:
+    paths: [config/org.yaml, config/envs/**, config/accounts/**, policies/**, stacks/org/**]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ENDPOINT_URL: http://localhost:5555
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: tf-providers-${{ hashFiles('**/main.tf') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: make venv
+      - run: scripts/moto.sh up
+      - name: Plan stacks/org
+        run: |
+          set -o pipefail
+          scripts/org-plan.sh | tee plan.txt
+          { echo '```'; grep -E "^Plan:|^  # |^No changes" plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,9 @@
+name: nsa-loyalty-test
+account_id: "200000000022"
+email: aws+loyalty-test@northstar-airlines.example
+environment: test
+owner: loyalty-team
+cost_center: CC-2002
+vpc_cidr: 10.20.16.0/20
+tags:
+  application: loyalty

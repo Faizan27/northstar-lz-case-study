@@ -1,0 +1,42 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ProtectKeysAndBackups",
+      "Effect": "Deny",
+      "Action": [
+        "kms:ScheduleKeyDeletion",
+        "kms:DisableKey",
+        "backup:DeleteBackupVault",
+        "backup:DeleteRecoveryPoint",
+        "backup:PutBackupVaultAccessPolicy"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_principals)} }
+      }
+    },
+    {
+      "Sid": "RequireImdsV2",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": {
+        "StringNotEquals": { "ec2:MetadataHttpTokens": "required" }
+      }
+    },
+    {
+      "Sid": "RequirePermissionsBoundaryOnNewRoles",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateRole",
+        "iam:PutRolePermissionsBoundary"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotLike": { "iam:PermissionsBoundary": "arn:aws:iam::*:policy/platform/PlatformPermissionsBoundary" },
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_principals)} }
+      }
+    }
+  ]
+}

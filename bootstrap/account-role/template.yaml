@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Terraform execution role for the landing zone pipeline
+
+Parameters:
+  CicdAccountId:
+    Type: String
+  ApplyRoleName:
+    Type: String
+    Description: Pipeline role allowed to apply in this account's environment
+
+Resources:
+  PlatformTerraformExecution:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: PlatformTerraformExecution
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${CicdAccountId}:role/${ApplyRoleName}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+
+  PlatformTerraformPlan:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: PlatformTerraformPlan
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${CicdAccountId}:role/LandingZonePlan
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/ReadOnlyAccess

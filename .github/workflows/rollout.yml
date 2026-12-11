@@ -1,0 +1,111 @@
+# On merge to main, applies the baseline ring by ring: canary, dev, test, prod. A failed ring stops later rings.
+# On the nightly schedule, plans every account for drift and opens an issue for prod drift.
+# A manual run can limit the rollout to one ring or to a list of accounts.
+name: rollout
+
+on:
+  push:
+    branches: [main]
+    paths: [config/**, modules/**, stacks/baseline/**, scripts/**]
+  schedule:
+    - cron: "17 9 * * *"
+  workflow_dispatch:
+    inputs:
+      ring:
+        description: Apply only this ring, or all rings in order
+        type: choice
+        options: [all, canary, dev, test, prod]
+        default: all
+      accounts:
+        description: Space separated account names to limit the rollout to, empty for every account
+        type: string
+        default: ""
+
+concurrency:
+  group: landing-zone
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+env:
+  STATE_BUCKET: nsa-tfstate
+  AWS_DEFAULT_REGION: us-east-1
+
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      canary: ${{ steps.m.outputs.canary }}
+      dev: ${{ steps.m.outputs.dev }}
+      test: ${{ steps.m.outputs.test }}
+      prod: ${{ steps.m.outputs.prod }}
+      all: ${{ steps.m.outputs.all }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: m
+        env:
+          ACCOUNTS: ${{ inputs.accounts }}
+        run: |
+          scripts/matrix.sh > /dev/null
+          for r in canary dev test prod; do echo "$r=$(scripts/matrix.sh $r)" >> "$GITHUB_OUTPUT"; done
+          echo "all=$(scripts/matrix.sh)" >> "$GITHUB_OUTPUT"
+
+  canary:
+    needs: matrix
+    if: github.event_name != 'schedule' && contains(fromJSON('["","all","canary"]'), inputs.ring) && !contains(needs.matrix.outputs.canary, '"include":[]')
+    uses: ./.github/workflows/ring.yml
+    with:
+      ring: canary
+      matrix: ${{ needs.matrix.outputs.canary }}
+
+  dev:
+    needs: [matrix, canary]
+    if: ${{ !failure() && !cancelled() && github.event_name != 'schedule' && contains(fromJSON('["","all","dev"]'), inputs.ring) && !contains(needs.matrix.outputs.dev, '"include":[]') }}
+    uses: ./.github/workflows/ring.yml
+    with:
+      ring: dev
+      matrix: ${{ needs.matrix.outputs.dev }}
+
+  test:
+    needs: [matrix, dev]
+    if: ${{ !failure() && !cancelled() && github.event_name != 'schedule' && contains(fromJSON('["","all","test"]'), inputs.ring) && !contains(needs.matrix.outputs.test, '"include":[]') }}
+    uses: ./.github/workflows/ring.yml
+    with:
+      ring: test
+      matrix: ${{ needs.matrix.outputs.test }}
+
+  prod:
+    needs: [matrix, test]
+    if: ${{ !failure() && !cancelled() && github.event_name != 'schedule' && contains(fromJSON('["","all","prod"]'), inputs.ring) && !contains(needs.matrix.outputs.prod, '"include":[]') }}
+    uses: ./.github/workflows/ring.yml
+    with:
+      ring: prod
+      matrix: ${{ needs.matrix.outputs.prod }}
+
+  drift:
+    needs: matrix
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.matrix.outputs.all) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::100000000004:role/LandingZonePlan
+          aws-region: us-east-1
+      - id: drift
+        run: |
+          for a in ${{ matrix.accounts }}; do scripts/plan.sh "$a" > "plan-$a.txt" 2>&1 || echo "$a rc=$?" >> drift.txt; done
+          [ ! -s drift.txt ]
+      - if: failure() && matrix.ring == 'prod'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Drift in prod (shard ${{ matrix.shard }})" --label drift --body-file drift.txt

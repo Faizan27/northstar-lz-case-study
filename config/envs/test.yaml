@@ -1,0 +1,11 @@
+name: test
+ring: test
+baseline: {}
+network:
+  az_count: 2
+deployer:
+  managed_policy_arns: ["arn:aws:iam::aws:policy/PowerUserAccess"]
+  use_boundary: true
+access:
+  Platform: PlatformAdmin
+  Developers: Developer

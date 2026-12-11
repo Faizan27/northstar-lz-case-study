@@ -1,0 +1,44 @@
+# Runs on PRs that touch config, modules or the baseline stack. Applies the base branch to moto for the accounts
+# the change affects, then plans the PR on top and posts the difference to the job summary. No AWS account needed.
+name: pr-plan
+
+on:
+  pull_request:
+    paths: [config/**, modules/**, stacks/baseline/**, scripts/**]
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    env:
+      AWS_ENDPOINT_URL: http://localhost:5555
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+      BASE_REF: origin/${{ github.base_ref }}
+      DIFF: origin/${{ github.base_ref }}...HEAD
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: tf-providers-${{ hashFiles('**/main.tf') }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: make venv
+      - run: scripts/moto.sh up
+      - run: scripts/seed.sh
+      - name: Plan the affected accounts
+        run: |
+          set -o pipefail
+          scripts/pr-plan.sh | tee plan.txt
+          { echo '```'; cat plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,42 @@
+# Reusable workflow called by rollout.yml. Applies one ring, one matrix job per shard of accounts,
+# with the apply role for that environment.
+name: ring
+
+on:
+  workflow_call:
+    inputs:
+      ring:
+        type: string
+        required: true
+      matrix:
+        type: string
+        required: true
+
+env:
+  STATE_BUCKET: nsa-tfstate
+  AWS_DEFAULT_REGION: us-east-1
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.ring == 'canary' && 'dev' || inputs.ring }}
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: true
+      matrix: ${{ fromJson(inputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/.terraform.d/plugin-cache
+          key: tf-providers-${{ hashFiles('modules/**', 'stacks/baseline/main.tf') }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::100000000004:role/LandingZoneApply-${{ inputs.ring == 'canary' && 'dev' || inputs.ring }}
+          aws-region: us-east-1
+      - run: ACCOUNTS="${{ matrix.accounts }}" scripts/rollout.sh ${{ inputs.ring }}
