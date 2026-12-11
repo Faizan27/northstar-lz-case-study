@@ -112,9 +112,9 @@ One file per account keeps merge conflicts rare at hundreds of accounts, allows 
 | A folder or workspace per account | Copy and paste at scale, and workspaces hide which account is selected |
 | Terragrunt | Fine for fan-out, but the ring and circuit breaker policy is the important part and it is under 50 lines of shell here |
 
-**Rings.** An account's ring is its environment, except that one account can set `ring: canary`. A rollout goes canary, dev, test, prod. A ring stops the rollout when more than 10% of its accounts fail. Prod tolerates none.
+**Rings.** An account's ring is its environment, except that one account can set `ring: canary`. A rollout goes canary, dev, test, prod. A ring stops the rollout when more than 10% of its accounts fail. Prod tolerates none. The check runs inside each job, so when a ring is split into shards each shard applies its own threshold and failures are not added up across the ring. The limit rounds down, so a ring of fewer than 10 accounts stops on a single failure.
 
-**Environment state buckets.** In real AWS, use one state bucket per environment (AWS guidance is to separate backends per environment) so prod state is reachable only by the prod apply role. The demo uses a single bucket, `nsa-tfstate`.
+**Environment state buckets.** In real AWS, use one state bucket per environment (AWS guidance is to separate backends per environment) so prod state is reachable only by the prod apply role. The demo uses a single bucket, `nsa-tfstate`, and the apply role for every environment can read, write and delete objects in it. A job running as the dev apply role therefore cannot assume a prod account role, but it could still change prod state. One bucket per environment, each readable only by its own apply role, closes that gap and is a next step.
 
 **Provider credentials.** Each run configures the AWS provider with `allowed_account_ids` and an `assume_role` into the account's execution role, so a wrongly selected account fails instead of changing the wrong account.
 
@@ -162,7 +162,9 @@ Workflows:
 | 6. Baseline | `rollout.yml` | the account's own state file and the full baseline, from the same module as every other account |
 | 7. Drift | nightly job | the account is included from the next run |
 
-An account created through AWS (Organizations, or Control Tower and AFT in production) arrives with its file already merged. A new account may take some time to receive its StackSet role. If that happens, the first rollout fails for that account only, and a re-run succeeds. This follows from how StackSet auto-deployment works and was not tested here.
+An account created through AWS (Organizations, or Control Tower and AFT in production) arrives with its file already merged. A new account may take some time to receive its StackSet role, so the first rollout can fail for that account until the role exists. This follows from how StackSet auto-deployment works and was not tested here.
+
+The demo also takes a shortcut. `scripts/new-account.sh` writes the account ID into the file, which works because moto accounts already exist. In a real organisation the ID is known only after the account is created, and `org.yml` and `rollout.yml` start independently on the same merge, so nothing makes the baseline wait for the account and its roles. The production sequence is: create the account, record its real ID, wait for the bootstrap role, then apply the baseline. Account Factory for Terraform does this, because its account request creates the account and then runs the customizations. The demo does not reproduce it.
 
 Locally:
 
@@ -176,7 +178,7 @@ The demo does not run steps 4 and 5 for real. `stacks/org` is covered by `terraf
 
 ## Guardrails and bootstraps
 
-**How SCPs are applied.** Each policy is a template in `policies/scp/`. `stacks/org` renders it with `templatefile` (allowed regions and the exempt execution role), creates it in Organizations and attaches it to the targets listed in `config/org.yaml` under `scp_attachments`. A target is `root` or an OU, never a single account, so a new account inherits whatever its OU carries the moment it is placed. Every statement except `RequireImdsV2` exempts `PlatformTerraformExecution`, so the pipeline can still change what the SCPs protect. Each rendered policy is well under the 5,120 character limit (the largest is about 1,600).
+**How SCPs are applied.** Each policy is a template in `policies/scp/`. `stacks/org` renders it with `templatefile` (allowed regions and the exempt execution role), creates it in Organizations and attaches it to the targets listed in `config/org.yaml` under `scp_attachments`. A target is `root` or an OU, never a single account, so a new account inherits whatever its OU carries the moment it is placed. Most statements exempt `PlatformTerraformExecution`, so the pipeline can still change what the SCPs protect. `DenyLeavingOrganization`, `DenyRootUser` and `RequireImdsV2` have no exemption, and nothing, including the pipeline, may do what they deny. Each rendered policy is well under the 5,120 character limit (the largest is about 1,600).
 
 | SCP | Attached to | What it denies | Why |
 |---|---|---|---|
@@ -244,7 +246,7 @@ From GitHub, run `rollout` manually and set `ring` to one ring, `accounts` to a 
 
 **Drift.** A nightly `terraform plan -detailed-exitcode` per account, using the read-only plan role. Exit code 2 means drift. `scripts/tamper.sh` turns EBS default encryption off in an account to demonstrate it, and re-applying repairs it. Non-prod drift would be re-applied automatically. Prod drift opens an issue for the owner. SCPs that only the pipeline role may bypass are the preventive layer and make drift rare. Auto-repair of non-prod is a recommendation and is not implemented in the workflows.
 
-**Failures.** Throttling is retried with backoff, up to three attempts per account. A failed account does not touch other accounts' state. A ring that exceeds its failure threshold stops and later rings never start, which confines a bad change to the canary and dev rings. Recovery is fix forward or `git revert`, both of which go through the same rings.
+**Failures.** Throttling is retried with backoff, up to three attempts per account. A failed account does not touch other accounts' state. A ring that exceeds its failure threshold stops and later rings never start, which confines a bad change to the canary and dev rings. The threshold is evaluated per job and after that job's batch of accounts has finished, so a ring split into several shards does not yet have one ring-wide count. Recovery is fix forward or `git revert`, both of which go through the same rings.
 
 **Scale.** Work grows with the size of a change, not with the number of accounts. Rollout runs 4 accounts at once per job and `scripts/matrix.sh` splits a ring into shards of 25. GitHub caps a matrix at 256 jobs and concurrent jobs at 20 to 500 depending on plan, so shards, not one job per account, are the unit of work. This is reasoning, not a measurement: the demo applies 8 accounts in about a minute against moto, but real AWS will be slower, so budget minutes per account and size shards to stay under the one hour role session.
 
@@ -252,18 +254,20 @@ From GitHub, run `rollout` manually and set `ring` to one ring, `accounts` to a 
 
 [`demo.md`](demo.md) walks through all 12 demo steps and what each one does. `make demo` runs `scripts/demo.sh`, which prints a heading for each step, then every command it runs with its output and exit code. It covers the unit tests, rollout, an organisation-wide change, a canary-first rollout, drift repair and a new account, and it fails the moment a result is not what that step expects. `DEMO_PAUSE=1 make demo` waits for Enter before each step, which suits a live presentation, and `SKIP_TESTS=1` skips `terraform test`. `ci.yml` runs the same script on every pull request, so the GitHub log reads the same as the local terminal, with one collapsible group per step. The script restores `config/global.yaml`, removes the account it adds, and leaves moto running until `make down`.
 
-A suggested run order for the five minute technical demonstration with the individual commands, and what to point out at each step:
+The steps below are the twelve steps of `scripts/demo.sh` grouped by what each shows. [`demo.md`](demo.md) has the individual commands.
 
-| Step | Command | Point out |
+| Group | Commands | Point out |
 |---|---|---|
-| 1 | `make test` | the same module is unit tested per environment and the locked-guardrail rule is enforced at plan time |
-| 2 | `make demo` | 8 accounts are bootstrapped, rolled out ring by ring (canary, dev, test, prod) and clean on the drift check |
-| 3 | edit `config/global.yaml`, then `scripts/drift.sh` | one organisation-wide change shows as pending in all 8 accounts, with no account file edited |
-| 4 | `scripts/affected.sh config/envs/test.yaml` after editing that file | only the 2 test accounts are named, so a pull request would plan those two and not all 8 |
-| 5 | `scripts/rollout.sh canary`, then `scripts/drift.sh` | only the canary account has the change and the other accounts still show pending |
-| 6 | `scripts/rollout.sh`, then `scripts/drift.sh` | the change converges ring by ring and all accounts are clean |
-| 7 | `scripts/tamper.sh nsa-booking-prod`, then `scripts/drift.sh` and `scripts/apply.sh nsa-booking-prod` | out-of-band drift is detected and repaired |
-| 8 | `make add-account NAME=nsa-crewops-dev ENVIRONMENT=dev ID=200000000041` | a new account is added with one file and rolled out alone |
+| Environment-specific configuration (run by hand, not in the script) | `diff config/envs/dev.yaml config/envs/prod.yaml` | dev and prod differ only in configuration: 2 against 3 availability zones, the password age (90 against 60 days) and the permissions boundary (off against on) |
+| Setup | `make test`, then moto, seed and `scripts/bootstrap.sh` | the same module is unit tested per environment, the locked-guardrail rule fails the plan, and the Terraform roles exist in every account |
+| Roll out and check | `scripts/rollout.sh`, then `scripts/drift.sh` | 8 accounts applied ring by ring, one state each, and all clean |
+| One organisation-wide change | edit `config/global.yaml`, `scripts/affected.sh`, `scripts/drift.sh` | one file edited, all 8 accounts named, the plan shows `14 -> 16`, and every account shows pending |
+| Canary first | `scripts/rollout.sh canary`, then `scripts/drift.sh` | only the canary account has the change and the other 7 still show pending |
+| Finish the rollout | `scripts/rollout.sh`, then `scripts/drift.sh` | the change converges ring by ring and all accounts are clean |
+| Drift | `scripts/tamper.sh nsa-booking-prod`, `scripts/drift.sh`, `scripts/apply.sh nsa-booking-prod` | out-of-band drift is detected and repaired |
+| New account | `make add-account NAME=nsa-crewops-dev ENVIRONMENT=dev ID=200000000041` | one file, rolled out alone, and 9 accounts clean at the end |
+
+The full script takes about 4.5 minutes of machine time, which leaves no room to explain it in a five minute slot. For the live slot, run setup, the first rollout and the tests beforehand, then show the environment diff, the global change with its plan, the canary rollout and drift check, and the finished rollout. Describe the drift repair and the new account without running them.
 
 ## What the demo does and does not prove
 
@@ -282,7 +286,7 @@ It does **not** prove:
 
 - IAM and SCP enforcement. Moto does not evaluate policies, so the trust policies, SCPs and permissions boundary are shown as code but not tested for what they deny.
 - GitHub OIDC. There is no real token, so the pipeline roles are validated (`terraform validate`) but not exercised. The workflows use dummy credentials in the demo and `configure-aws-credentials` against real AWS.
-- The GitHub workflows. They have not been run on GitHub, and the `include: []` skip logic in `rollout.yml` and the canary-to-dev environment mapping in `ring.yml` are untested.
+- The GitHub deployment workflows. `ci.yml`, `pr-plan.yml` and `org-plan.yml` run against moto and have passed on GitHub. `rollout.yml`, `ring.yml` and `org.yml` deploy to real AWS. On merge they ran and failed at `configure-aws-credentials`, because no AWS account or OIDC role exists behind the role ARNs. The canary job did select the dev apply role, but nothing past authentication ran. The later rings were skipped because the canary job failed, which is job dependency and not the account failure threshold. The `include: []` skip logic and the apply path are therefore untested.
 - StackSet auto-deployment to a new account.
 - Staged rollout of SCP changes. A pull request shows the plan, but SCPs apply to an OU in one step (see [Org and SCP changes](#org-and-scp-changes)).
 - `stacks/org` against a real organisation. It is checked with `terraform test` using a mocked provider and not applied. `bootstrap/management` and `bootstrap/pipeline` are only validated.
@@ -306,6 +310,34 @@ docs/              architecture and command-flow diagrams
 ## Production recommendation and next steps
 
 For production, use AWS Control Tower for the foundation and Account Factory for Terraform (AFT) for account vending, and keep `modules/baseline` as the AFT global customization. This gives AWS-managed account lifecycle, mandatory controls and the log archive and audit accounts, and leaves this repository to own the baseline and the configuration model.
+
+### Starting points for production
+
+These were read for this design and are the templates to start from:
+
+| Source | What it gives |
+|---|---|
+| [Deploy AFT](https://docs.aws.amazon.com/controltower/latest/userguide/aft-getting-started.html) (AWS documentation) | prerequisites: a Control Tower landing zone, a dedicated AFT management account (in its own OU), Terraform 1.6.1 or later and a VCS provider. The deploy can take about 30 minutes, so use credentials with at least a 60 minute session. AFT does not manage its own Terraform state backend |
+| [AFT tutorial](https://developer.hashicorp.com/terraform/tutorials/aws/aws-control-tower-aft) (HashiCorp) | the four repositories and how an account request becomes an account |
+| [`aws-ia/terraform-aws-control_tower_account_factory`](https://github.com/aws-ia/terraform-aws-control_tower_account_factory) | the AFT module itself. It supports GitHub, GitLab, Bitbucket and CodeCommit and OSS Terraform, Terraform Cloud and Enterprise |
+| [Control Tower, Organizations and Terraform](https://www.cloudchronicles.live/blog/aws-control-tower-organizations-terraform) (CloudChronicles) | the closest published design to this one: Control Tower deployed once by hand, then OUs, SCPs and AFT managed in Terraform. It stages new SCPs in a separate PolicyStaging OU before production and sets `prevent_destroy` on SCPs |
+| [`aws-ia/terraform-aws-iam-identity-center`](https://github.com/aws-ia/terraform-aws-iam-identity-center) | a module for permission sets, groups and account assignments that can reference users and groups from an external identity provider. It could replace the `aws_ssoadmin_*` resources in `stacks/org` |
+
+**How this repository maps onto AFT.** AFT uses four repositories, and each has a counterpart here:
+
+| AFT repository | Counterpart in this repository |
+|---|---|
+| Account request | `config/accounts/*.yaml` and `scripts/new-account.sh`. AFT creates the account first, so the real account ID is known before anything is applied, which the demo cannot reproduce |
+| Global customizations | `modules/baseline`, applied to every account |
+| Account customizations | the environment layer in `config/envs/` and per-account overrides |
+| Provisioning customizations | the bootstrap role, although Control Tower already creates its own execution role in each account |
+
+**Trade-offs to decide before adopting AFT.**
+
+- AFT runs customizations in its own CodeBuild pipelines. The ring order, `affected.sh` and the drift plan in this repository would have to be rebuilt around AFT's customization triggers, or kept as a separate pipeline for changes while AFT handles account vending only.
+- Customization runs are throttled (`maximum_concurrent_customizations`, default 5). Accounts moved directly in Organizations, and existing accounts enrolled through Auto Enroll, do not trigger customizations and must be re-run with the `aft-invoke-customizations` Step Function.
+- Control Tower adds its own baseline to every enrolled account, including AWS Config, which must not already be set up in an existing account.
+- A staging OU for new SCPs, as in the CloudChronicles design, is the way to close the SCP rollout gap described under [Org and SCP changes](#org-and-scp-changes).
 
 Further work: staged rollout and policy checks for SCP changes (below), importing existing accounts (below), IPAM for VPC CIDRs, budgets and instance metadata defaults against real AWS, OPA checks on account files, SCP tests with the IAM policy simulator, a decommissioning flow through the Suspended OU, one state bucket per environment, and rollout metrics.
 
