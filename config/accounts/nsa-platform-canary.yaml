@@ -1,0 +1,10 @@
+name: nsa-platform-canary
+account_id: "200000000001"
+email: aws+platform-canary@northstar-airlines.example
+environment: dev
+ring: canary
+owner: platform-team
+cost_center: CC-0100
+vpc_cidr: 10.0.0.0/20
+tags:
+  application: landing-zone-canary

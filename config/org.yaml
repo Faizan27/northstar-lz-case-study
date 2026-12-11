@@ -1,0 +1,26 @@
+organizational_units: [Security, Infrastructure, Workloads, Dev, Test, Prod, Suspended]
+
+ou_parent:
+  Dev: Workloads
+  Test: Workloads
+  Prod: Workloads
+
+scp_attachments:
+  baseline-guardrails: [root]
+  region-restriction: [root]
+  deny-iam-users: [Test, Prod]
+  prod-data-protection: [Prod]
+  deny-all: [Suspended]
+
+allowed_regions: [us-east-1, us-west-2]
+
+permission_sets:
+  PlatformAdmin: arn:aws:iam::aws:policy/AdministratorAccess
+  Developer: arn:aws:iam::aws:policy/PowerUserAccess
+  ReadOnly: arn:aws:iam::aws:policy/ReadOnlyAccess
+  Operator: arn:aws:iam::aws:policy/ReadOnlyAccess
+
+groups:
+  Platform: "11111111-1111-4111-8111-111111111111"
+  Developers: "22222222-2222-4222-8222-222222222222"
+  SRE: "33333333-3333-4333-8333-333333333333"

@@ -1,0 +1,12 @@
+name: nsa-crewops-prod
+account_id: "200000000033"
+email: aws+crewops-prod@northstar-airlines.example
+environment: prod
+owner: crew-ops-team
+cost_center: CC-3003
+vpc_cidr: 10.30.32.0/20
+budget:
+  monthly_limit_usd: 60000
+tags:
+  application: crew-scheduling
+  criticality: tier-1

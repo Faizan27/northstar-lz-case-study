@@ -1,0 +1,10 @@
+name: nsa-booking-prod
+account_id: "200000000013"
+email: aws+booking-prod@northstar-airlines.example
+environment: prod
+owner: booking-team
+cost_center: CC-1001
+vpc_cidr: 10.30.0.0/20
+tags:
+  application: booking
+  criticality: tier-1

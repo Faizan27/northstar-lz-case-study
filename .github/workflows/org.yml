@@ -1,0 +1,38 @@
+# On merge, applies stacks/org (OUs, SCPs, accounts, Identity Center) from the management account
+# through its own OIDC role. Runs one at a time.
+name: org
+
+on:
+  push:
+    branches: [main]
+    paths: [config/org.yaml, config/envs/**, config/accounts/**, policies/**, stacks/org/**]
+  workflow_dispatch:
+
+concurrency:
+  group: org
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: management
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::100000000000:role/LandingZoneOrg
+          aws-region: us-east-1
+      - run: |
+          terraform -chdir=stacks/org init -input=false \
+            -backend-config=bucket=nsa-org-tfstate \
+            -backend-config=key=org/terraform.tfstate \
+            -backend-config=use_lockfile=true
+          terraform -chdir=stacks/org plan -input=false -var "sso_instance_arn=${{ vars.SSO_INSTANCE_ARN }}" -out=org.tfplan
+          terraform -chdir=stacks/org apply -input=false org.tfplan

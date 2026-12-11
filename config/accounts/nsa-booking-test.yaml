@@ -1,0 +1,9 @@
+name: nsa-booking-test
+account_id: "200000000012"
+email: aws+booking-test@northstar-airlines.example
+environment: test
+owner: booking-team
+cost_center: CC-1001
+vpc_cidr: 10.20.0.0/20
+tags:
+  application: booking

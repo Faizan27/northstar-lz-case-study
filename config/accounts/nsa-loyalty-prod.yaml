@@ -1,0 +1,10 @@
+name: nsa-loyalty-prod
+account_id: "200000000023"
+email: aws+loyalty-prod@northstar-airlines.example
+environment: prod
+owner: loyalty-team
+cost_center: CC-2002
+vpc_cidr: 10.30.16.0/20
+tags:
+  application: loyalty
+  criticality: tier-2

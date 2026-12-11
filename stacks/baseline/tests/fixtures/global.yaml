@@ -1,0 +1,24 @@
+org:
+  home_region: us-east-1
+  cicd_account_id: "100000000004"
+  security_account_id: "100000000002"
+  flow_log_bucket_arn: "arn:aws:s3:::northstar-log-archive"
+  transit_gateway_id: "tgw-0a1b2c3d4e5f60001"
+
+execution_role: PlatformTerraformExecution
+
+tags:
+  company: northstar-airlines
+  managed-by: landing-zone
+
+baseline:
+  password_min_length: 14
+  password_max_age_days: 90
+  ebs_default_encryption: true
+  s3_block_public_access: true
+  vpc_flow_logs: true
+
+locked:
+  - ebs_default_encryption
+  - s3_block_public_access
+  - vpc_flow_logs

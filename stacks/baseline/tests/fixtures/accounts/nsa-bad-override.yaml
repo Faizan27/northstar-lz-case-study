@@ -1,0 +1,11 @@
+name: nsa-bad-override
+account_id: "200000000099"
+email: aws+bad-override@northstar-airlines.example
+environment: dev
+owner: platform-team
+cost_center: CC-0000
+vpc_cidr: 10.10.240.0/20
+baseline:
+  ebs_default_encryption: false
+tags:
+  application: test
