@@ -178,7 +178,7 @@ The demo does not run steps 4 and 5 for real. `stacks/org` is covered by `terraf
 
 ## Guardrails and bootstraps
 
-**How SCPs are applied.** Each policy is a template in `policies/scp/`. `stacks/org` renders it with `templatefile` (allowed regions and the exempt execution role), creates it in Organizations and attaches it to the targets listed in `config/org.yaml` under `scp_attachments`. A target is `root` or an OU, never a single account, so a new account inherits whatever its OU carries the moment it is placed. Most statements exempt `PlatformTerraformExecution`, so the pipeline can still change what the SCPs protect. `DenyLeavingOrganization`, `DenyRootUser` and `RequireImdsV2` have no exemption, and nothing, including the pipeline, may do what they deny. Each rendered policy is well under the 5,120 character limit (the largest is about 1,600).
+**How SCPs are applied.** Each policy is a template in `policies/scp/`. `stacks/org` renders it with `templatefile` (allowed regions and the exempt execution role), creates it in Organizations and attaches it to the targets listed in `config/org.yaml` under `scp_attachments`. A target is `root` or an OU, never a single account, so a new account inherits whatever its OU carries the moment it is placed. Most statements exempt `PlatformTerraformExecution`, so the pipeline can still change what the SCPs protect. `DenyLeavingOrganization`, `DenyRootUser` and `RequireImdsV2` have no exemption, and nothing, including the pipeline, may do what they deny. Each rendered policy is well under the 10,240 character limit for SCPs (the largest is about 1,600).
 
 | SCP | Attached to | What it denies | Why |
 |---|---|---|---|
@@ -309,6 +309,8 @@ docs/              architecture and command-flow diagrams
 
 ## Production recommendation and next steps
 
+[Taking this to production with Control Tower and AFT](docs/production-with-control-tower-and-aft.md) explains why the demo is hand-built, how each part maps onto AFT, the snippets and the limits. A summary follows.
+
 For production, use AWS Control Tower for the foundation and Account Factory for Terraform (AFT) for account vending, and keep `modules/baseline` as the AFT global customization. This gives AWS-managed account lifecycle, mandatory controls and the log archive and audit accounts, and leaves this repository to own the baseline and the configuration model.
 
 ### Starting points for production
@@ -320,7 +322,6 @@ These were read for this design and are the templates to start from:
 | [Deploy AFT](https://docs.aws.amazon.com/controltower/latest/userguide/aft-getting-started.html) (AWS documentation) | prerequisites: a Control Tower landing zone, a dedicated AFT management account (in its own OU), Terraform 1.6.1 or later and a VCS provider. The deploy can take about 30 minutes, so use credentials with at least a 60 minute session. AFT does not manage its own Terraform state backend |
 | [AFT tutorial](https://developer.hashicorp.com/terraform/tutorials/aws/aws-control-tower-aft) (HashiCorp) | the four repositories and how an account request becomes an account |
 | [`aws-ia/terraform-aws-control_tower_account_factory`](https://github.com/aws-ia/terraform-aws-control_tower_account_factory) | the AFT module itself. It supports GitHub, GitLab, Bitbucket and CodeCommit and OSS Terraform, Terraform Cloud and Enterprise |
-| [Control Tower, Organizations and Terraform](https://www.cloudchronicles.live/blog/aws-control-tower-organizations-terraform) (CloudChronicles) | the closest published design to this one: Control Tower deployed once by hand, then OUs, SCPs and AFT managed in Terraform. It stages new SCPs in a separate PolicyStaging OU before production and sets `prevent_destroy` on SCPs |
 | [`aws-ia/terraform-aws-iam-identity-center`](https://github.com/aws-ia/terraform-aws-iam-identity-center) | a module for permission sets, groups and account assignments that can reference users and groups from an external identity provider. It could replace the `aws_ssoadmin_*` resources in `stacks/org` |
 
 **How this repository maps onto AFT.** AFT uses four repositories, and each has a counterpart here:
@@ -337,7 +338,7 @@ These were read for this design and are the templates to start from:
 - AFT runs customizations in its own CodeBuild pipelines. The ring order, `affected.sh` and the drift plan in this repository would have to be rebuilt around AFT's customization triggers, or kept as a separate pipeline for changes while AFT handles account vending only.
 - Customization runs are throttled (`maximum_concurrent_customizations`, default 5). Accounts moved directly in Organizations, and existing accounts enrolled through Auto Enroll, do not trigger customizations and must be re-run with the `aft-invoke-customizations` Step Function.
 - Control Tower adds its own baseline to every enrolled account, including AWS Config, which must not already be set up in an existing account.
-- A staging OU for new SCPs, as in the CloudChronicles design, is the way to close the SCP rollout gap described under [Org and SCP changes](#org-and-scp-changes).
+- A staging OU for new SCPs is the way to close the SCP rollout gap described under [Org and SCP changes](#org-and-scp-changes).
 
 Further work: staged rollout and policy checks for SCP changes (below), importing existing accounts (below), IPAM for VPC CIDRs, budgets and instance metadata defaults against real AWS, OPA checks on account files, SCP tests with the IAM policy simulator, a decommissioning flow through the Suspended OU, one state bucket per environment, and rollout metrics.
 
