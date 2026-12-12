@@ -25,7 +25,8 @@
     .cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; margin-top: 20px; }
     .card { background: #fff; border: 1px solid rgba(45,49,66,0.14); border-radius: 6px; padding: 14px 16px; }
     .card h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
-    .card p { font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); }
+    .card p, .card li { font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); }
+    .card ul { padding-left: 1.1rem; }
     @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
     @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
   </style>

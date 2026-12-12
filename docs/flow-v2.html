@@ -25,7 +25,8 @@
     .cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; margin-top: 20px; }
     .card { background: #fff; border: 1px solid rgba(45,49,66,0.14); border-radius: 6px; padding: 14px 16px; }
     .card h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
-    .card p { font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); }
+    .card p, .card li { font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); }
+    .card ul { padding-left: 1.1rem; }
     @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
     @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
   </style>
@@ -76,6 +77,14 @@
 <rect x="1000" y="260" width="120" height="40" rx="20" fill="#f5f5f5"/><rect x="1000" y="260" width="120" height="40" rx="20" fill="rgba(45,49,66,0.05)" stroke="#2d3142" stroke-width="1"/><text x="1060" y="284" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Clean</text>
 <rect x="40" y="716" width="20" height="12" rx="3" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="68" y="725" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">step</text><rect x="116" y="716" width="20" height="12" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="144" y="725" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">gate or circuit breaker</text><line x1="291" y1="722" x2="315" y2="722" stroke="#4f5d75" stroke-width="1.2"/><text x="323" y="725" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">next step</text>
 </svg>
+    </div>
+    <div class="cards" style="grid-template-columns: 1fr 1fr;">
+      <div class="card"><h2>Commands</h2><ul>
+        <li>make demo: moto up, seed, bootstrap, rollout, drift</li>
+        <li>terraform init -backend-config key=baseline/&lt;env&gt;/&lt;id&gt;.tfstate</li></ul></div>
+      <div class="card"><h2>Stops</h2><ul>
+        <li>A failed ring skips every later ring</li>
+        <li>Prod tolerates no failures; drift on prod opens an issue</li></ul></div>
     </div>
   </div>
 </body>
