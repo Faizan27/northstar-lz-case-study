@@ -200,6 +200,52 @@ Terraform owns the SCPs, with `prevent_destroy` set on OUs and SCPs so a stray d
 
 The management account is not affected by SCPs, so nothing else should run in it.
 
+### SCPs worth adding
+
+The five SCPs in `policies/scp/` cover the baseline. A production catalogue would grow towards the list below. Only the "built" rows exist in this repository.
+
+| SCP | What it denies | Attach to | Status here |
+|---|---|---|---|
+| Required tags | creating taggable resources, starting with EC2 instances, without the `cost_center` and `owner` tags | Workloads | not built. The baseline sets the tags with Terraform `default_tags`, but nothing enforces them |
+| Region restriction | any action outside the approved regions, except global services | root | built (`region-restriction`) |
+| Root user lockdown | every action by the root user of a member account | root | built (`DenyRootUser` in `baseline-guardrails`) |
+| No long-lived credentials | IAM users, access keys and login profiles | Test, Prod | built (`deny-iam-users`) |
+| Data protection | KMS key deletion, backup vault and recovery point deletion | Prod | built (`prod-data-protection`) |
+| Protect Control Tower | changing or deleting the stacks, roles, trail, Config rules and log groups that Control Tower creates | root | not applicable here, Control Tower is not simulated. `baseline-guardrails` protects this repository's own roles |
+| Quarantine | all new actions, with an exception for the break-glass role | one account | `deny-all` exists on the Suspended OU. Production attaches it to the single account under investigation |
+| Sandbox cost limits | large instance types and costly services | a Sandbox OU | not built, there is no Sandbox OU here |
+| Compliance scope | services outside the compliance scope, unencrypted S3 writes and public S3 ACLs for workloads that handle card data | a dedicated OU | not built. NorthStar takes card payments, so PCI scope is the likely first one, reviewed with the compliance team |
+
+**Required tags.** AWS documents that tag policies do not enforce missing tag keys. Its guidance for that case is to use an SCP that stops IAM principals creating certain resource types when the request lacks the tags. A first version for EC2 instances looks like this:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "RequireCostCenterTag",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": { "Null": { "aws:RequestTag/cost_center": "true" } }
+    },
+    {
+      "Sid": "RequireOwnerTag",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": { "Null": { "aws:RequestTag/owner": "true" } }
+    }
+  ]
+}
+```
+
+- **One statement per tag.** Keys in the same condition block are combined with AND, so a single statement listing both keys would deny only when both tags are missing.
+- **Coverage is per action.** Only actions that support the request tag condition key, and resource types that can be tagged at creation, are covered. Check each service's condition keys before relying on it, and expect to add statements one resource type at a time.
+- **Tags must be in the create request.** Terraform's `default_tags` normally send them, but check each resource type in the staging OU first, because a tag added after creation does not satisfy this SCP.
+- **Add a detective check.** An AWS Config required-tags rule reports resources that slipped through, and a tag policy keeps the values and capitalisation consistent.
+- **Not tested here.** The JSON is valid and sits well under the 10,240 character limit, but moto does not evaluate SCPs, so the behaviour has not been run.
+
 ## Operations to prepare before the first account
 
 - **Break-glass.** A cross-account role created in every account by the global customization, with a one hour session, an alert when it is assumed and a review within a day.
