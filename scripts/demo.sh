@@ -9,11 +9,13 @@ export AWS_ENDPOINT_URL="${AWS_ENDPOINT_URL:-http://localhost:5555}" AWS_ACCESS_
 NEW_ACCOUNT=nsa-crewops-dev
 BACKUP=$(mktemp -d)
 cp config/global.yaml "$BACKUP/global.yaml"
+cp config/accounts/nsa-booking-dev.yaml "$BACKUP/nsa-booking-dev.yaml"
 started=$SECONDS
 open_group=0
 
 cleanup() {
   cp "$BACKUP/global.yaml" config/global.yaml
+  cp "$BACKUP/nsa-booking-dev.yaml" config/accounts/nsa-booking-dev.yaml
   rm -f "config/accounts/$NEW_ACCOUNT.yaml"
   rm -rf "$BACKUP"
   [ "$open_group" -eq 1 ] && echo "::endgroup::"
@@ -79,6 +81,15 @@ step "Drift check after the rollout" "Every account should plan clean. The exit 
 expect 0 scripts/drift.sh
 echo "State, one object per account, in the shared state bucket:"
 run aws s3 ls "s3://${STATE_BUCKET:-nsa-tfstate}/baseline/" --recursive
+
+step "Try to override a locked guardrail" "An account file turns off EBS default encryption, which global.yaml locks. The plan must fail before any change."
+run grep -A3 '^locked:' config/global.yaml
+printf 'baseline:\n  ebs_default_encryption: false\n' >> config/accounts/nsa-booking-dev.yaml
+run tail -3 config/accounts/nsa-booking-dev.yaml
+expect nonzero scripts/plan.sh nsa-booking-dev
+cp "$BACKUP/nsa-booking-dev.yaml" config/accounts/nsa-booking-dev.yaml
+echo "The account file is restored:"
+run git diff --stat config/accounts
 
 step "Make one organisation-wide change" "One edit in config/global.yaml. No account file is touched."
 run grep password_min_length config/global.yaml

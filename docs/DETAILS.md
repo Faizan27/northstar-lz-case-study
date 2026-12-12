@@ -31,7 +31,7 @@ Prerequisites: Python 3.13, Terraform 1.10 or newer (`.bin/terraform` is used if
 ```
 make venv    # once: installs moto[all,server] into .venv
 make test    # terraform fmt check, then terraform test for both stacks
-make demo    # the whole demo in 12 steps, printing each command and its output (about 4 minutes, see demo.md)
+make demo    # the whole demo in 13 steps, printing each command and its output (about 4 minutes, see demo.md)
 make add-account NAME=nsa-crewops-dev ENVIRONMENT=dev ID=200000000041
 make down    # stops moto and removes .demo/
 ```
@@ -278,15 +278,16 @@ From GitHub, run `rollout` manually and set `ring` to one ring, `accounts` to a 
 
 ## Demo script
 
-[`demo.md`](demo.md) walks through all 12 demo steps and what each one does. `make demo` runs `scripts/demo.sh`, which prints a heading for each step, then every command it runs with its output and exit code. It covers the unit tests, rollout, an organisation-wide change, a canary-first rollout, drift repair and a new account, and it fails the moment a result is not what that step expects. `DEMO_PAUSE=1 make demo` waits for Enter before each step, which suits a live presentation, and `SKIP_TESTS=1` skips `terraform test`. `ci.yml` runs the same script on every pull request, so the GitHub log reads the same as the local terminal, with one collapsible group per step. The script restores `config/global.yaml`, removes the account it adds, and leaves moto running until `make down`.
+[`demo.md`](demo.md) walks through all 13 demo steps and what each one does. `make demo` runs `scripts/demo.sh`, which prints a heading for each step, then every command it runs with its output and exit code. It covers the unit tests, rollout, a locked-guardrail override that fails, an organisation-wide change, a canary-first rollout, drift repair and a new account, and it fails the moment a result is not what that step expects. `DEMO_PAUSE=1 make demo` waits for Enter before each step, which suits a live presentation, and `SKIP_TESTS=1` skips `terraform test`. `ci.yml` runs the same script on every pull request, so the GitHub log reads the same as the local terminal, with one collapsible group per step. The script restores `config/global.yaml`, removes the account it adds, and leaves moto running until `make down`.
 
-The steps below are the twelve steps of `scripts/demo.sh` grouped by what each shows. [`demo.md`](demo.md) has the individual commands.
+The steps below are the thirteen steps of `scripts/demo.sh` grouped by what each shows. [`demo.md`](demo.md) has the individual commands.
 
 | Group | Commands | Point out |
 |---|---|---|
 | Environment-specific configuration (run by hand, not in the script) | `diff config/envs/dev.yaml config/envs/prod.yaml` | dev and prod differ only in configuration: 2 against 3 availability zones, the password age (90 against 60 days) and the permissions boundary (off against on) |
-| Setup | `make test`, then moto, seed and `scripts/bootstrap.sh` | the same module is unit tested per environment, the locked-guardrail rule fails the plan, and the Terraform roles exist in every account |
+| Setup | `make test`, then moto, seed and `scripts/bootstrap.sh` | the same module is unit tested per environment, the locked-guardrail rule has a test, and the Terraform roles exist in every account |
 | Roll out and check | `scripts/rollout.sh`, then `scripts/drift.sh` | 8 accounts applied ring by ring, one state each, and all clean |
+| Locked guardrail | append `ebs_default_encryption: false` to an account file, `scripts/plan.sh nsa-booking-dev` | the plan fails with `overrides locked guardrails: ebs_default_encryption`, and the account file is restored |
 | One organisation-wide change | edit `config/global.yaml`, `scripts/affected.sh`, `scripts/drift.sh` | one file edited, all 8 accounts named, the plan shows `14 -> 16`, and every account shows pending |
 | Canary first | `scripts/rollout.sh canary`, then `scripts/drift.sh` | only the canary account has the change and the other 7 still show pending |
 | Finish the rollout | `scripts/rollout.sh`, then `scripts/drift.sh` | the change converges ring by ring and all accounts are clean |

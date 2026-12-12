@@ -5,7 +5,7 @@ A proof of concept for the NorthStar Airlines public cloud case study. AWS Organ
 | Read | For |
 |---|---|
 | This README | architecture, how each case study requirement is met, and the limits |
-| [`docs/demo.md`](docs/demo.md) | the 12 demo steps and what each one does |
+| [`docs/demo.md`](docs/demo.md) | the 13 demo steps and what each one does |
 | [`docs/DETAILS.md`](docs/DETAILS.md) | the full reference: configuration model, CI/CD and credentials, guardrails, drift, scale, AI usage |
 | [`docs/production-with-control-tower-and-aft.md`](docs/production-with-control-tower-and-aft.md) | how this design would run on Control Tower and AFT in production |
 
@@ -15,7 +15,7 @@ Prerequisites: Python 3.13, Terraform 1.10 or newer (`.bin/terraform` is used if
 
 ```
 make venv    # once: installs moto into .venv
-make demo    # the whole demo in 12 steps, printing each command and its output (about 4 minutes)
+make demo    # the whole demo in 13 steps, printing each command and its output (about 4 minutes)
 make down    # stops moto and removes .demo/
 ```
 
