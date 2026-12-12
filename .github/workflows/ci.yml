@@ -1,5 +1,6 @@
 # Runs on every PR and push to main. Runs terraform tests, then the full demo against moto:
 # bootstrap, ring rollout, drift check, tamper and repair, and the add-account path.
+# Each job also writes a short summary to the run's summary page (scripts/ci-summary.sh).
 name: ci
 
 on:
@@ -19,7 +20,15 @@ jobs:
         with:
           terraform_version: 1.12.2
           terraform_wrapper: false
-      - run: make test
+      - name: Run the tests
+        run: |
+          set -o pipefail
+          make test 2>&1 | tee test.log
+      - name: Test summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: scripts/ci-summary.sh test test.log
 
   demo:
     needs: test
@@ -45,4 +54,11 @@ jobs:
           cache: pip
       - run: make venv
       - name: Run the demo
-        run: SKIP_TESTS=1 scripts/demo.sh
+        run: |
+          set -o pipefail
+          SKIP_TESTS=1 scripts/demo.sh 2>&1 | tee demo.log
+      - name: Demo summary
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: scripts/ci-summary.sh demo demo.log
