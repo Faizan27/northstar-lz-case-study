@@ -4,6 +4,7 @@ set -uo pipefail
 acct=$1
 for attempt in 1 2 3; do
   if out=$(tf "$acct" apply -auto-approve 2>&1); then
+    [ -n "${VERBOSE_PLAN:-}" ] && echo "$out"
     id=$(acct_field "$acct" account_id)
     summary=$(echo "$out" | grep -E '^Apply complete|^No changes' | head -1)
     count=$(aws s3 cp "s3://$STATE_BUCKET/baseline/$id.tfstate" - 2>/dev/null | "$ROOT/.venv/bin/python" -c 'import json,sys; print(sum(len(r["instances"]) for r in json.load(sys.stdin)["resources"]))' 2>/dev/null)

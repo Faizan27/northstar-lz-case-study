@@ -16,9 +16,13 @@ tf() {
   local id; id=$(acct_field "$acct" account_id)
   local dir="$ROOT/.demo/work/$acct"
   mkdir -p "$dir"
+  local init_out=/dev/null
+  [ -n "${VERBOSE_PLAN:-}" ] && init_out=/dev/stderr
+  [ -n "${VERBOSE_PLAN:-}" ] && echo "\$ terraform init -backend-config=bucket=$STATE_BUCKET -backend-config=key=baseline/$id.tfstate" >&2
   TF_DATA_DIR="$dir" terraform -chdir="$STACK" init -input=false -reconfigure -no-color \
     -backend-config="bucket=$STATE_BUCKET" \
     -backend-config="key=baseline/$id.tfstate" \
-    -backend-config="use_lockfile=true" "${BACKEND_OPTS[@]}" >/dev/null || return 1
+    -backend-config="use_lockfile=true" "${BACKEND_OPTS[@]}" >"$init_out" || return 1
+  [ -n "${VERBOSE_PLAN:-}" ] && echo "\$ terraform $* -var account=$acct${TF_ROLE:+ -var role_name=$TF_ROLE}" >&2
   TF_DATA_DIR="$dir" terraform -chdir="$STACK" "$@" -var "account=$acct" ${TF_ROLE:+-var "role_name=$TF_ROLE"} -input=false -no-color
 }
