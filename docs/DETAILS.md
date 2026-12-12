@@ -119,6 +119,23 @@ One file per account keeps merge conflicts rare at hundreds of accounts, allows 
 | A folder or workspace per account | Copy and paste at scale, and workspaces hide which account is selected |
 | Terragrunt | Fine for fan-out, but the ring and circuit breaker policy is the important part and it is under 50 lines of shell here |
 
+### State layout
+
+State is one S3 object per account, plus one for the organisation. These are the objects the demo produces in moto, listed from `s3://nsa-tfstate`:
+
+| State | Bucket and key | Holds | Written by |
+|---|---|---|---|
+| Account baseline | `nsa-tfstate`, `baseline/<account_id>.tfstate` | the resources the baseline creates in that account: 15 in dev and test, 16 in prod, which has a third availability zone (about 23 to 26 KB) | `rollout.yml`, or `scripts/apply.sh` |
+| Organisation | `nsa-org-tfstate`, `org/terraform.tfstate` | OUs, SCPs, attachments, accounts and Identity Center assignments | `org.yml` |
+
+- **Key is the account ID, not the name.** Renaming an account file does not move its state. In the demo, `200000000013` is `nsa-booking-prod`.
+- **Locking** uses Terraform's native S3 lockfile (`use_lockfile`), which writes a `.tflock` object next to the state while a run is active. No DynamoDB table is needed.
+- **The local `.demo/work/<account>/` folders** hold Terraform's working directory and plugins only. They are a cache and can be deleted.
+- **Moto keeps state in memory**, so `make down` discards it. Nothing in the demo is persisted.
+- **In production** the baseline bucket would sit in the CI/CD account with versioning, encryption and one bucket per environment, so prod state is readable only by the prod apply role. The demo's single shared bucket is the gap named above.
+
+`make demo` prints the state key and the number of resources in state after every apply, and lists the bucket after the rollout.
+
 **Rings.** An account's ring is its environment, except that one account can set `ring: canary`. A rollout goes canary, dev, test, prod. A ring stops the rollout when more than 10% of its accounts fail. Prod tolerates none. The check runs inside each job, so when a ring is split into shards each shard applies its own threshold and failures are not added up across the ring. The limit rounds down, so a ring of fewer than 10 accounts stops on a single failure.
 
 **Environment state buckets.** In real AWS, use one state bucket per environment (AWS guidance is to separate backends per environment) so prod state is reachable only by the prod apply role. The demo uses a single bucket, `nsa-tfstate`, and the apply role for every environment can read, write and delete objects in it. A job running as the dev apply role therefore cannot assume a prod account role, but it could still change prod state. One bucket per environment, each readable only by its own apply role, closes that gap and is a next step.
