@@ -54,15 +54,17 @@ The demo builds account vending, bootstrap and the baseline by hand so a reviewe
 
 ## Architecture
 
-![Resources and trust chain](architecture.png)
+![Resources and trust chain](architecture-v2.png)
 
-![Command flow from PR to drift check](command-flow.png)
+![Command flow from PR to drift check, with workflow and script names](command-flow-v2.png)
+
+![Rings, circuit breaker, prod approval and nightly drift](flow-v2.png)
 
 Interactive versions: [`docs/architecture.html`](architecture.html) and [`docs/command-flow.html`](command-flow.html).
 
 Organisation layout, as created by `stacks/org` from `config/org.yaml`:
 
-![OUs, SCPs and who applies what](ou-layout.png)
+![OUs, SCPs and who applies what](ou-structure-v2.png)
 
 | OU | Accounts | SCPs attached directly | Applied by |
 |---|---|---|---|
@@ -424,5 +426,5 @@ AI tools used in this submission.
 
 | Area | Tool | What it did |
 |---|---|---|
-| Architecture and command-flow diagrams | Archify skill | Generated `docs/architecture.html` and `docs/command-flow.html` from a description of the resources and commands |
+| Architecture and command-flow diagrams | Archify and `diagram-design` skills | Generated the interactive `docs/architecture.html` and `docs/command-flow.html` (Archify) and the `*-v2` diagrams (`diagram-design`) from a description of the resources, commands and slides |
 | README structure and wording | `write-technical-documentation` and `review-technical-documentation` skills | Used to structure and review this document |
