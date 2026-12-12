@@ -87,12 +87,12 @@ rm -f config/global.yaml.bak
 run grep password_min_length config/global.yaml
 echo "Affected accounts for this file:"
 run scripts/affected.sh config/global.yaml
-echo "What the plan shows for one account:"
-run bash -c 'scripts/plan.sh nsa-booking-prod | grep -E "password_min_length|^Plan:"'
+echo "The full plan for one account (exit 2 means changes are pending):"
+VERBOSE_PLAN=1 run scripts/plan.sh nsa-booking-prod
 expect nonzero scripts/drift.sh
 
 step "Roll the change out to the canary first" "Only the canary account gets it. The other accounts still show a pending change."
-expect 0 scripts/rollout.sh canary
+VERBOSE_PLAN=1 expect 0 scripts/rollout.sh canary
 expect nonzero scripts/drift.sh
 
 step "Finish the rollout" "The remaining rings apply the same change. Every account converges."
@@ -102,7 +102,7 @@ expect 0 scripts/drift.sh
 step "Detect and repair drift" "EBS default encryption is switched off by hand in one prod account, then found and re-applied."
 expect 0 scripts/tamper.sh nsa-booking-prod
 expect nonzero scripts/drift.sh
-expect 0 scripts/apply.sh nsa-booking-prod
+VERBOSE_PLAN=1 expect 0 scripts/apply.sh nsa-booking-prod
 expect 0 scripts/drift.sh
 
 step "Add a new account" "One account file, bootstrapped and rolled out on its own. make prints each command it runs."
