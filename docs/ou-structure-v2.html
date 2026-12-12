@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organisation structure</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #f5f5f5; --color-ink: #2d3142; --color-muted: #4f5d75; --color-accent: #bf4520;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', 'Noto Serif', serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink);
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1240px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em;
+      text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem); font-weight: 400;
+      letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 1160px; display: block; }
+    .cards { display: grid; grid-template-columns: 1.1fr 1fr 0.9fr; gap: 12px; margin-top: 20px; }
+    .card { background: #fff; border: 1px solid rgba(45,49,66,0.14); border-radius: 6px; padding: 14px 16px; }
+    .card h2 { font-family: var(--font-sans); font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+    .card p { font-size: 0.75rem; line-height: 1.5; color: var(--color-muted); }
+    @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · NorthStar Airlines</p>
+    <h1>Organisation structure</h1>
+    <div class="diagram-container">
+<svg viewBox="0 0 1160 580" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ou-structure-v2-title ou-structure-v2-desc">
+<title id="ou-structure-v2-title">Organisation structure</title>
+<desc id="ou-structure-v2-desc">The management account creates OUs and SCPs under the organization root, with Security, Infrastructure, Workloads (dev, test, prod) and Suspended OUs.</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="40" y="312" width="210" height="196" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="1"/><text x="52" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.12em">SECURITY OU</text>
+<rect x="270" y="312" width="210" height="196" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="1"/><text x="282" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.12em">INFRASTRUCTURE OU</text>
+<rect x="500" y="312" width="460" height="196" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="1"/><text x="512" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.12em">WORKLOADS OU</text>
+<rect x="980" y="312" width="140" height="196" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="1"/><text x="992" y="331" fill="#5a6580" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" letter-spacing="0.12em">SUSPENDED OU</text>
+<path d="M 560,120 V 176" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 476,248 V 260 Q 476,268 468,268 H 153 Q 145,268 145,276 V 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 532,248 V 276 Q 532,284 524,284 H 383 Q 375,284 375,292 V 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 588,248 V 276 Q 588,284 596,284 H 722 Q 730,284 730,292 V 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 644,248 V 260 Q 644,268 652,268 H 1042 Q 1050,268 1050,276 V 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="568" y="142" width="72" height="12" rx="2" fill="#f5f5f5"/><text x="604" y="151" fill="#4f5d75" font-size="8" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">OUS AND SCPS</text>
+<rect x="420" y="56" width="280" height="64" rx="6" fill="#f5f5f5"/><rect x="420" y="56" width="280" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="560" y="86" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Management account</text><text x="560" y="101" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Organizations, SCPs, Identity Center</text>
+<rect x="420" y="176" width="280" height="72" rx="6" fill="#f5f5f5"/><rect x="420" y="176" width="280" height="72" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.5"/><text x="560" y="204" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Organization root</text><text x="560" y="219" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Root SCPs: baseline guardrails</text><text x="560" y="231" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">region restriction</text>
+<rect x="56" y="344" width="178" height="64" rx="6" fill="#f5f5f5"/><rect x="56" y="344" width="178" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><rect x="64" y="352" width="37" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/><text x="82" y="361" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED</text><text x="145" y="378" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Log archive</text><text x="145" y="393" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">flow logs, CloudTrail</text>
+<rect x="56" y="424" width="178" height="64" rx="6" fill="#f5f5f5"/><rect x="56" y="424" width="178" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><rect x="64" y="432" width="37" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/><text x="82" y="441" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED</text><text x="145" y="458" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Security tooling</text><text x="145" y="473" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">audit role</text>
+<rect x="286" y="344" width="178" height="64" rx="6" fill="#f5f5f5"/><rect x="286" y="344" width="178" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><rect x="294" y="352" width="37" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/><text x="312" y="361" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED</text><text x="375" y="378" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Network hub</text><text x="375" y="393" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">Transit Gateway</text>
+<rect x="286" y="424" width="178" height="64" rx="6" fill="#f5f5f5"/><rect x="286" y="424" width="178" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><rect x="294" y="432" width="37" height="12" rx="2" fill="transparent" stroke="#5a6580" stroke-width="0.8"/><text x="312" y="441" fill="#5a6580" font-size="7" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SHARED</text><text x="375" y="458" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">CI/CD</text><text x="375" y="473" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">OIDC roles, state bucket</text>
+<rect x="516" y="344" width="136" height="144" rx="6" fill="#f5f5f5"/><rect x="516" y="344" width="136" height="144" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="584" y="408" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Dev OU</text><text x="584" y="423" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3 accounts</text><text x="584" y="435" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">incl. canary</text>
+<rect x="662" y="344" width="136" height="144" rx="6" fill="#f5f5f5"/><rect x="662" y="344" width="136" height="144" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="730" y="408" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Test OU</text><text x="730" y="423" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">2 accounts</text><text x="730" y="435" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">+ deny IAM users</text>
+<rect x="808" y="344" width="136" height="144" rx="6" fill="#f5f5f5"/><rect x="808" y="344" width="136" height="144" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1.5"/><text x="876" y="402" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Prod OU</text><text x="876" y="417" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">3 accounts</text><text x="876" y="429" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">+ deny IAM users</text><text x="876" y="441" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">+ prod data protection</text>
+<rect x="996" y="344" width="108" height="64" rx="6" fill="#f5f5f5"/><rect x="996" y="344" width="108" height="64" rx="6" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="1050" y="374" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">Quarantine</text><text x="1050" y="389" fill="#5a6580" font-size="9" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="middle">deny-all</text>
+<rect x="40" y="540" width="20" height="12" rx="3" fill="rgba(79,93,117,0.08)" stroke="#4f5d75" stroke-width="1"/><text x="68" y="549" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">account or OU</text><rect x="163" y="540" width="20" height="12" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/><text x="191" y="549" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">strictest guardrails</text><line x1="323" y1="546" x2="347" y2="546" stroke="#4f5d75" stroke-width="1.2"/><text x="355" y="549" fill="#4f5d75" font-size="8.5" font-family="'Geist Mono', ui-monospace, monospace">creates / contains</text>
+</svg>
+    </div>
+    <div class="cards">
+      <div class="card"><h2>Guardrails follow placement</h2><p>SCPs attach to OUs, never to single accounts, so an account is covered as soon as it is placed.</p></div>
+      <div class="card"><h2>The management account stays empty</h2><p>It runs only Organizations, SCPs and Identity Center. SCPs don't apply to it, so no workloads run there.</p></div>
+      <div class="card"><h2>Shared services are referenced</h2><p>Log archive, security tooling, network hub and CI/CD are looked up by ID from config/global.yaml.</p></div>
+    </div>
+  </div>
+</body>
+</html>
