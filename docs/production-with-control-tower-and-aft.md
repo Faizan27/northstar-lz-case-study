@@ -185,6 +185,29 @@ To re-run customizations without repeating provisioning, add `"bypass_steps": ["
 
 The ring order from this repository would live in the pipeline that calls the state machine: start the canary ring, wait for its customization pipelines to finish, check the result, then start the next ring. The AFT documentation describes no failure threshold that stops a ring, so that stop rule has to be written around it. Prod approval can use a GitHub environment with required reviewers on that pipeline.
 
+## State
+
+AWS documents that AFT creates its own backend, and that the AFT module itself does not manage a backend for its own state.
+
+| What | Source in the documentation |
+|---|---|
+| Backend module | the AFT module includes `aft-backend`, with an S3 bucket and a lock table, KMS keys and replication to a secondary Region (`tf_backend_secondary_region`) |
+| Purpose | state tracking for AFT's own state and, for the open-source Terraform distribution, for the customization runs |
+| The module's own state | not managed. Keep the state file after applying the module, or configure an S3 backend, because later upgrades need it |
+| Plan-only output | a separate encrypted S3 bucket in the AFT management account, 30 days retention by default |
+
+The AWS documentation does not describe the key layout inside that backend, nor whether customization state is held per account or per customization. Check the `aft-backend` module before relying on a layout.
+
+Proposed layout for production:
+
+| State | Where | Key | Why |
+|---|---|---|---|
+| AFT pipeline state | AFT management account, the `aft-backend` bucket and lock table | managed by AFT | AFT creates and owns it |
+| The AFT module deployment | an S3 backend you create | `aft/terraform.tfstate` | the module does not manage this one |
+| The organisation stack | management account bucket | `org/terraform.tfstate` | one per organisation: SCPs, OUs, delegated administration |
+| Account baseline | AFT's backend, per account | per account | one failed account cannot block or corrupt another |
+| Prod baseline, if run outside AFT | a separate bucket readable only by the prod apply role | `baseline/<account_id>.tfstate` | removes the shared-bucket gap in the demo |
+
 ## Drift
 
 A scheduled `plan_only` run per ring is the production form of `scripts/drift.sh`. AFT publishes failures to an SNS topic (`aft-failure-notifications`), which should go to the on-call channel. Treat production drift as an incident, and record any console change in code within a set time.

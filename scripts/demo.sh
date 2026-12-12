@@ -57,6 +57,8 @@ step "Environment" "Terraform, the account files and the three config layers."
 run terraform version | head -1
 run ls config/accounts
 run ls config/envs
+echo "Environment-specific configuration: dev against prod, same module:"
+run bash -c 'diff config/envs/dev.yaml config/envs/prod.yaml || true'
 
 if [ -z "${SKIP_TESTS:-}" ]; then
   step "Unit tests" "The same module is tested per environment, and a locked-guardrail override must fail the plan."
@@ -75,6 +77,8 @@ expect 0 scripts/rollout.sh
 
 step "Drift check after the rollout" "Every account should plan clean. The exit code is 0 when all are clean."
 expect 0 scripts/drift.sh
+echo "State, one object per account, in the shared state bucket:"
+run aws s3 ls "s3://${STATE_BUCKET:-nsa-tfstate}/baseline/"
 
 step "Make one organisation-wide change" "One edit in config/global.yaml. No account file is touched."
 run grep password_min_length config/global.yaml

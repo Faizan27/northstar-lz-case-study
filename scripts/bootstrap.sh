@@ -19,5 +19,6 @@ for name in "${names[@]}"; do
     --template-file "$ROOT/bootstrap/account-role/template.yaml" \
     --capabilities CAPABILITY_NAMED_IAM \
     --parameter-overrides CicdAccountId=100000000004 ApplyRoleName="LandingZoneApply-$ring" >/dev/null
-  echo "bootstrapped $name"
+  roles=$(AWS_ACCESS_KEY_ID=$k AWS_SECRET_ACCESS_KEY=$s AWS_SESSION_TOKEN=$t aws iam list-roles --query "Roles[?starts_with(RoleName, 'PlatformTerraform')].RoleName" --output text | tr '\t' ' ')
+  echo "bootstrapped $name (account $id): $roles"
 done
