@@ -35,7 +35,7 @@ make down    # stops moto and removes .demo/
 
 Organisation layout, as created by `stacks/org` from `config/org.yaml`:
 
-![OUs, SCPs and who applies what](docs/ou-layout.png)
+![OUs, SCPs and who applies what](docs/ou-structure-v2.png)
 
 | OU | Accounts | SCPs attached directly | Applied by |
 |---|---|---|---|
@@ -49,11 +49,9 @@ Organisation layout, as created by `stacks/org` from `config/org.yaml`:
 
 The Security and Infrastructure accounts are assumed to exist and the demo does not create them. The demo uses the 8 workload accounts above and adds a ninth, `nsa-crewops-dev`, in its last step. Interactive version: [`docs/ou-layout.html`](docs/ou-layout.html).
 
-Resources and the trust chain ([interactive](docs/architecture.html)), then the command flow from pull request to drift check ([interactive](docs/command-flow.html)):
+Resources and the trust chain ([interactive](docs/architecture.html)). The command flow from pull request to drift check, with the workflow and script names, is in [`docs/DETAILS.md`](docs/DETAILS.md).
 
-Resources and the trust chain ([interactive](docs/architecture.html)). The command flow from pull request to drift check is in [`docs/DETAILS.md`](docs/DETAILS.md).
-
-![Resources and trust chain](docs/architecture.png)
+![Resources and trust chain](docs/architecture-v2.png)
 
 | Requirement | How it is met |
 |---|---|
