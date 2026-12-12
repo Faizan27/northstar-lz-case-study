@@ -38,3 +38,4 @@ tags:
   application: $(echo "$name" | cut -d- -f2)
 YAML
 echo "created config/accounts/$name.yaml (vpc_cidr $base.$next.0/20)"
+cat "$file"
