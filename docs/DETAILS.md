@@ -111,7 +111,7 @@ One file per account keeps merge conflicts rare at hundreds of accounts, allows 
 
 ## Managing many accounts and environments in Terraform
 
-**One root stack, one state per account.** The same code runs once per account with its own state key, `baseline/<account_id>.tfstate`, in S3 with native locking (`use_lockfile`, since DynamoDB locking is deprecated). Separate states give a small blast radius, short plans and independent retries. Alternatives considered and rejected:
+**One root stack, one state per account.** The same code runs once per account with its own state key, `baseline/<env>/<account_id>.tfstate`, in S3 with native locking (`use_lockfile`, since DynamoDB locking is deprecated). Separate states give a small blast radius, short plans and independent retries. Alternatives considered and rejected:
 
 | Alternative | Why it was rejected |
 |---|---|
@@ -125,10 +125,10 @@ State is one S3 object per account, plus one for the organisation. These are the
 
 | State | Bucket and key | Holds | Written by |
 |---|---|---|---|
-| Account baseline | `nsa-tfstate`, `baseline/<account_id>.tfstate` | the resources the baseline creates in that account: 15 in dev and test, 16 in prod, which has a third availability zone (about 23 to 26 KB) | `rollout.yml`, or `scripts/apply.sh` |
+| Account baseline | `nsa-tfstate`, `baseline/<env>/<account_id>.tfstate` | the resources the baseline creates in that account: 15 in dev and test, 16 in prod, which has a third availability zone (about 23 to 26 KB) | `rollout.yml`, or `scripts/apply.sh` |
 | Organisation | `nsa-org-tfstate`, `org/terraform.tfstate` | OUs, SCPs, attachments, accounts and Identity Center assignments | `org.yml` |
 
-- **Key is the account ID, not the name.** Renaming an account file does not move its state. In the demo, `200000000013` is `nsa-booking-prod`.
+- **Key is the environment and the account ID, not the name.** Renaming an account file does not move its state. In the demo, `baseline/prod/200000000013.tfstate` is `nsa-booking-prod`. The canary account has `environment: dev`, so its state sits under `baseline/dev/`.
 - **Locking** uses Terraform's native S3 lockfile (`use_lockfile`), which writes a `.tflock` object next to the state while a run is active. No DynamoDB table is needed.
 - **The local `.demo/work/<account>/` folders** hold Terraform's working directory and plugins only. They are a cache and can be deleted.
 - **Moto keeps state in memory**, so `make down` discards it. Nothing in the demo is persisted.
@@ -138,7 +138,7 @@ State is one S3 object per account, plus one for the organisation. These are the
 
 **Rings.** An account's ring is its environment, except that one account can set `ring: canary`. A rollout goes canary, dev, test, prod. A ring stops the rollout when more than 10% of its accounts fail. Prod tolerates none. The check runs inside each job, so when a ring is split into shards each shard applies its own threshold and failures are not added up across the ring. The limit rounds down, so a ring of fewer than 10 accounts stops on a single failure.
 
-**Environment state buckets.** In real AWS, use one state bucket per environment (AWS guidance is to separate backends per environment) so prod state is reachable only by the prod apply role. The demo uses a single bucket, `nsa-tfstate`, and the apply role for every environment can read, write and delete objects in it. A job running as the dev apply role therefore cannot assume a prod account role, but it could still change prod state. One bucket per environment, each readable only by its own apply role, closes that gap and is a next step.
+**Environment state buckets.** In real AWS, use one state bucket per environment (AWS guidance is to separate backends per environment) so prod state is reachable only by the prod apply role. The demo uses a single bucket, `nsa-tfstate`, and scopes each apply role to its own prefix instead: `LandingZoneApply-prod` can read, write and delete only `baseline/prod/*`, and can list the bucket only under that prefix. A job running as the dev apply role can neither assume a prod account role nor touch prod state. What a shared bucket still lacks is a separate encryption key and bucket policy per environment, which one bucket per environment would give.
 
 **Provider credentials.** Each run configures the AWS provider with `allowed_account_ids` and an `assume_role` into the account's execution role, so a wrongly selected account fails instead of changing the wrong account.
 
@@ -150,9 +150,9 @@ Authentication is GitHub OIDC. There are no stored AWS keys.
 GitHub job --OIDC--> role in the CI/CD account --assume-role--> PlatformTerraformExecution (member account)
 ```
 
-- `bootstrap/pipeline` creates the OIDC provider and the roles in the CI/CD account: `LandingZonePlan`, trusted for `pull_request` events and for `main` (the nightly drift run), and `LandingZoneApply-<env>`, trusted only for the matching GitHub environment on `main`. AWS requires the trust policy to restrict the `sub` claim, and recommends also restricting `ref` when `sub` names an environment.
+- `bootstrap/pipeline` creates the OIDC provider and the roles in the CI/CD account: `LandingZonePlan`, trusted for `pull_request` events and for `main` (the nightly drift run), and `LandingZoneApply-<env>`, trusted only for the matching GitHub environment on `main` and allowed to use only `baseline/<env>/*` in the state bucket. AWS requires the trust policy to restrict the `sub` claim, and recommends also restricting `ref` when `sub` names an environment.
 - Each member account has `PlatformTerraformExecution` (administrator, assumable only by the matching apply role) and `PlatformTerraformPlan` (read-only, assumable only by `LandingZonePlan`). Pull request and drift plans use the read-only role. The apply role for dev cannot reach prod accounts because the prod account's role trusts only `LandingZoneApply-prod`.
-- Prod uses a GitHub environment with required reviewers, which is the approval gate. This is repository configuration and is not created by the code in this repository.
+- The prod ring runs in a GitHub environment named `prod` with a required reviewer, which is the approval gate. `ring.yml` already names it. The environment and its reviewer are repository settings and are not created by the code in this repository.
 - Role chaining limits the chained session to one hour, so a job covers a shard of about 25 accounts and not a whole ring.
 
 Workflows:

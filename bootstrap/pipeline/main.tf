@@ -88,13 +88,24 @@ resource "aws_iam_role" "apply" {
 }
 
 data "aws_iam_policy_document" "apply" {
+  for_each = toset(var.environments)
+
   statement {
     actions   = ["sts:AssumeRole"]
     resources = ["arn:aws:iam::*:role/PlatformTerraformExecution"]
   }
   statement {
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket"]
-    resources = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/*"]
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["${aws_s3_bucket.state.arn}/baseline/${each.key}/*"]
+  }
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.state.arn]
+    condition {
+      test     = "StringLikeIfExists"
+      variable = "s3:prefix"
+      values   = ["baseline/${each.key}/*"]
+    }
   }
 }
 
@@ -125,7 +136,7 @@ resource "aws_iam_role_policy" "apply" {
   for_each = aws_iam_role.apply
   name     = "assume-and-state"
   role     = each.value.name
-  policy   = data.aws_iam_policy_document.apply.json
+  policy   = data.aws_iam_policy_document.apply[each.key].json
 }
 
 resource "aws_iam_role_policy" "plan" {

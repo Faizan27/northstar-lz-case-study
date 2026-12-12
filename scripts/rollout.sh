@@ -22,6 +22,7 @@ for ring in canary dev test prod; do
   [ -z "$list" ] && continue
   total=$(echo "$list" | wc -l | tr -d ' ')
   echo "== ring $ring ($total accounts)"
+  [ -n "${SHOW_RESOURCES:-}" ] && export SHOW_RESOURCES_FOR=$(echo "$list" | head -1)
   results=$(echo "$list" | xargs -P "$JOBS" -I{} "$ROOT/scripts/apply.sh" {} 2>&1)
   echo "$results"
   failed=$(echo "$results" | grep -c '^FAILED')

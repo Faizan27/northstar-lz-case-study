@@ -67,8 +67,8 @@ Resources and the trust chain ([interactive](docs/architecture.html)). The comma
 - **Layered configuration.** `global.yaml`, then `envs/<env>.yaml`, then `accounts/<name>.yaml`, with later layers winning. Keys under `locked` (EBS encryption, S3 public access block, VPC flow logs) cannot be overridden below the organisation: a precondition fails the plan.
 - **One state per account.** `stacks/baseline` runs once per account (`-var account=<name>`) with its own S3 state, so one failure cannot block or corrupt another account.
 - **Rings.** An account's ring is its environment, or `canary`. A rollout goes canary, dev, test, prod, and a ring stops when more than 10% of its accounts fail. Prod tolerates none. The threshold is checked per job.
-- **No stored credentials.** GitHub OIDC reaches a role in the CI/CD account, which assumes a role in the member account. Plans use read-only roles, and each environment has its own apply role.
-- **Prod approval (design).** Prod applies are meant to wait for an owner through a GitHub environment. The environment and its reviewers are not created yet.
+- **No stored credentials.** GitHub OIDC reaches a role in the CI/CD account, which assumes a role in the member account. Plans use read-only roles, and each environment has its own apply role, limited to its own state prefix.
+- **Prod approval.** The prod ring runs in a GitHub environment named `prod`, so applies wait for a required reviewer. The environment and its reviewer are repository settings and are not created by the code.
 - **Plans scale with the change.** `scripts/affected.sh` maps changed files to accounts, so a pull request plans only the accounts it can change.
 - **New accounts.** One account file, a StackSet that creates the Terraform roles (the demo deploys the same template with a script), then the same baseline module. The management account has its own stack and pipeline, and the baseline never runs in it.
 - **Drift and failures.** A nightly `terraform plan -detailed-exitcode` per account, retries on throttling, and a failed account never touches another account's state.

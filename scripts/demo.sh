@@ -72,13 +72,13 @@ expect 0 scripts/seed.sh
 step "Bootstrap the member accounts" "Creates PlatformTerraformExecution and PlatformTerraformPlan in each account. The StackSet does this in a real organisation."
 expect 0 scripts/bootstrap.sh
 
-step "Roll out the baseline ring by ring" "Canary, dev, test, prod. A ring that fails stops the rollout. One state file per account."
-expect 0 scripts/rollout.sh
+step "Roll out the baseline ring by ring" "Canary, dev, test, prod. A ring that fails stops the rollout. One state file per account. The first account of each ring also lists every resource in its state."
+SHOW_RESOURCES=1 expect 0 scripts/rollout.sh
 
 step "Drift check after the rollout" "Every account should plan clean. The exit code is 0 when all are clean."
 expect 0 scripts/drift.sh
 echo "State, one object per account, in the shared state bucket:"
-run aws s3 ls "s3://${STATE_BUCKET:-nsa-tfstate}/baseline/"
+run aws s3 ls "s3://${STATE_BUCKET:-nsa-tfstate}/baseline/" --recursive
 
 step "Make one organisation-wide change" "One edit in config/global.yaml. No account file is touched."
 run grep password_min_length config/global.yaml
@@ -105,9 +105,8 @@ expect nonzero scripts/drift.sh
 VERBOSE_PLAN=1 expect 0 scripts/apply.sh nsa-booking-prod
 expect 0 scripts/drift.sh
 
-step "Add a new account" "One account file, bootstrapped and rolled out on its own. make prints each command it runs."
-expect 0 make add-account NAME=$NEW_ACCOUNT ENVIRONMENT=dev ID=200000000041
-run cat "config/accounts/$NEW_ACCOUNT.yaml"
+step "Add a new account" "One account file, printed as it is created, then bootstrapped and rolled out on its own. The new account lists every resource in its state."
+SHOW_RESOURCES=1 expect 0 make add-account NAME=$NEW_ACCOUNT ENVIRONMENT=dev ID=200000000041
 
 step "Done" "Total time $((SECONDS - started)) seconds."
 run scripts/drift.sh

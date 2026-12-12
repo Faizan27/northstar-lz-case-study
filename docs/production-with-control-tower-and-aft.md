@@ -206,7 +206,7 @@ Proposed layout for production:
 | The AFT module deployment | an S3 backend you create | `aft/terraform.tfstate` | the module does not manage this one |
 | The organisation stack | management account bucket | `org/terraform.tfstate` | one per organisation: SCPs, OUs, delegated administration |
 | Account baseline | AFT's backend, per account | per account | one failed account cannot block or corrupt another |
-| Prod baseline, if run outside AFT | a separate bucket readable only by the prod apply role | `baseline/<account_id>.tfstate` | removes the shared-bucket gap in the demo |
+| Prod baseline, if run outside AFT | a separate bucket readable only by the prod apply role | `baseline/<env>/<account_id>.tfstate` | the demo already scopes each apply role to its prefix, and a separate bucket adds its own key and bucket policy |
 
 ## Drift
 
